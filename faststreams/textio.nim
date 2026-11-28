@@ -3,6 +3,7 @@ import
   inputs, outputs, buffers, async_backend, multisync
 
 from std/strutils import Digits, Newlines
+from stew/byteutils import toHex
 
 import std/formatfloat
 
@@ -107,9 +108,30 @@ template writeText*(s: OutputStream, val: auto) =
 proc writeHex*(s: OutputStream, bytes: openArray[byte]) =
   const hexChars = "0123456789abcdef"
 
-  for b in bytes:
+  template writeHexChars(b: byte) =
     s.write hexChars[int b shr 4 and 0xF]
     s.write hexChars[int b and 0xF]
+
+  when nimvm:
+    for b in bytes:
+      b.writeHexChars
+  else:
+    var i = 0
+    while i < bytes.len:
+      # Convert as many bytes as fit into the current span in one go
+      let n = min(bytes.len - i, s.span.len div 2)
+      if n > 0:
+        s.span.startAddr.makeOpenArray(char, 2 * n)
+          .toHex(bytes.toOpenArray(i, i + n - 1))
+        s.span.advance(2 * n)
+        i += n
+      elif s.isBufferingWrites:
+        # Make room for the rest on one page, like `write`
+        s.ensureRunway(2 * (bytes.len - i))
+      else:
+        # Let `write` flush the full span and start a new one
+        bytes[i].writeHexChars
+        inc i
 
 proc writeHex*(s: OutputStream, chars: openArray[char]) =
   writeHex s, chars.toOpenArrayByte(0, chars.high())
@@ -195,4 +217,3 @@ proc readSignedInt*(s: InputStream, T: type[CompiledIntTypes]): Option[T] =
         return # Overflow. We've consumed part of the stream though.
                # TODO: Should we rewind it to a previous state?
       return some T(uintVal)
-

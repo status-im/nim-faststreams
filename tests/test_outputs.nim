@@ -94,6 +94,19 @@ suite "output stream":
 
     streamWritingToExistingBuffer.writeText val
 
+  template outputHex(val: openArray[byte]) =
+    for b in val:
+      nimSeq.add b.toHex.toLowerAscii.bytes
+
+    memStream.writeHex val
+    smallPageSizeStream.writeHex val
+    largePageSizeStream.writeHex val
+
+    fileStream.writeHex val
+    unbufferedFileStream.writeHex val
+
+    streamWritingToExistingBuffer.writeHex val
+
   template checkOutputsMatch(showResults = false, skipUnbufferedFile = false) =
     close fileStream
     close unbufferedFileStream
@@ -163,6 +176,7 @@ suite "output stream":
       outputText i
       outputText " bottles on the wall"
       outputText '\n'
+    outputHex toSeq(0 ..< 3000).mapIt(byte(it mod 251))
 
     checkOutputsMatch()
 
@@ -251,6 +265,18 @@ suite "output stream":
     outputText tiny
 
     checkOutputsMatch()
+
+  test "isBufferingWrites":
+    check:
+      memStream.isBufferingWrites
+      not fileStream.isBufferingWrites
+      not unbufferedFileStream.isBufferingWrites
+      not streamWritingToExistingBuffer.isBufferingWrites
+
+    var cursor = fileStream.delayFixedSizeWrite(1)
+    check fileStream.isBufferingWrites
+    cursor.finalWrite [byte 0]
+    check not fileStream.isBufferingWrites
 
 proc writeBlock(data: openArray[byte], output: var openArray[byte]): int =
   doAssert data.len <= output.len
