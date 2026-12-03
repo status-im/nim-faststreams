@@ -31,7 +31,9 @@ template bytes(b: seq[byte]): seq[byte] =
 template bytes[N, T](b: array[N, T]): seq[byte] =
   @b
 
-const line = "123456789123456789123456789123456789\n\n\n\n\n"
+const
+  line = "123456789123456789123456789123456789\n\n\n\n\n"
+  hexBytes = toSeq(0 ..< 3000).mapIt(byte(it mod 251))
 
 proc randomBytes(n: int): seq[byte] =
   result.newSeq n
@@ -93,6 +95,19 @@ suite "output stream":
     unbufferedFileStream.writeText val
 
     streamWritingToExistingBuffer.writeText val
+
+  template outputHex(val: openArray[byte]) =
+    for b in val:
+      nimSeq.add b.toHex.toLowerAscii.bytes
+
+    memStream.writeHex val
+    smallPageSizeStream.writeHex val
+    largePageSizeStream.writeHex val
+
+    fileStream.writeHex val
+    unbufferedFileStream.writeHex val
+
+    streamWritingToExistingBuffer.writeHex val
 
   template checkOutputsMatch(showResults = false, skipUnbufferedFile = false) =
     close fileStream
@@ -163,7 +178,13 @@ suite "output stream":
       outputText i
       outputText " bottles on the wall"
       outputText '\n'
+    outputHex hexBytes
+    output 'x'
+    outputHex hexBytes
 
+    check:
+      smallPageSizeStream.getOutput == nimSeq
+      largePageSizeStream.getOutput == nimSeq
     checkOutputsMatch()
 
   test "cstrings":
@@ -206,6 +227,7 @@ suite "output stream":
       output repeat(byte(i), count)
       bytesWritten += count
       check memStream.pos - cursorStart == bytesWritten
+    outputHex hexBytes
 
     memCursor.finalWrite delayedWriteContent
     fileCursor.finalWrite delayedWriteContent
@@ -251,6 +273,18 @@ suite "output stream":
     outputText tiny
 
     checkOutputsMatch()
+
+  test "growsBuffersOnWrite":
+    check:
+      memStream.growsBuffersOnWrite
+      not fileStream.growsBuffersOnWrite
+      not unbufferedFileStream.growsBuffersOnWrite
+      not streamWritingToExistingBuffer.growsBuffersOnWrite
+
+    var cursor = fileStream.delayFixedSizeWrite(1)
+    check fileStream.growsBuffersOnWrite
+    cursor.finalWrite [byte 0]
+    check not fileStream.growsBuffersOnWrite
 
 proc writeBlock(data: openArray[byte], output: var openArray[byte]): int =
   doAssert data.len <= output.len
