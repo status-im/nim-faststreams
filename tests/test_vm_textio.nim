@@ -11,13 +11,21 @@ suite "TextIO":
     let s = memoryOutput()
     var n = 123
     s.writeText(n)
-    check s.getOutput(string) == "123"
+    s.write ' '
+    s.writeText(-128'i8)
+    s.write ' '
+    s.writeText(int32.low)
+    check s.getOutput(string) == "123 -128 -2147483648"
 
   dualTest "writeText uint":
     let s = memoryOutput()
     var n = 123'u64
     s.writeText(n)
-    check s.getOutput(string) == "123"
+    s.write ' '
+    s.writeText(255'u8)
+    s.write ' '
+    s.writeText(uint32.high)
+    check s.getOutput(string) == "123 255 4294967295"
 
   dualTest "writeText float64":
     let s = memoryOutput()

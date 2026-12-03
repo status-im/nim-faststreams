@@ -101,6 +101,11 @@ template writeText*(s: OutputStream, val: auto) =
     var buffer: array[65, char]
     let blen = writeFloatToBufferRoundtrip(buffer, val)
     write s, buffer.toOpenArray(0, blen - 1)
+  elif (NimMajor, NimMinor) >= (2, 2) and val is SomeInteger:
+    when val is SomeUnsignedInt:
+      writeText(s, uint64(val))
+    else:
+      writeText(s, int64(val))
   else:
     write s, $val
 
