@@ -225,9 +225,9 @@ when fsAsyncSupport:
   template ensureRunway*(s: AsyncOutputStream, neededRunway: Natural) =
     ensureRunway OutputStream(s), neededRunway
 
-func isBufferingWrites*(s: OutputStream): bool =
-  ## Whether writes past the current span are kept in memory rather than
-  ## flushed: memory outputs, and streams with pending delayed writes
+func growsBuffersOnWrite*(s: OutputStream): bool =
+  ## Whether writes past the current span grow the page buffers rather than
+  ## being flushed: memory outputs, and streams with pending delayed writes
   when nimvm:
     true # Compile-time streams are memory outputs
   else:
@@ -469,7 +469,7 @@ template writeToNewSpanImpl(s: OutputStream, b: byte, awaiter, writeOp, drainOp:
                              # the end of the buffer which is range violation defect
     fsAssert s.vtable.writeOp != nil
     awaiter s.vtable.writeOp(s, addr b, 1)
-  elif s.isBufferingWrites:
+  elif s.growsBuffersOnWrite:
     # This is the main cursor of a stream, but we are either not
     # ready to flush due to outstanding delayed writes or this is
     # just a memory output stream. In both cases, we just need to
@@ -544,7 +544,7 @@ template writeBytesImpl(s: OutputStream,
 
   if inputLen <= runway:
     s.span.write(bytes)
-  elif s.isBufferingWrites:
+  elif s.growsBuffersOnWrite:
     # We are not ready to flush, so we must create pending pages.
     # We'll try to create them as large as possible:
 

@@ -145,5 +145,5 @@ suite "Outputs":
     check s.pos == 4
     check s.getOutput(string) == "abcd"
 
-  dualTest "isBufferingWrites":
-    check memoryOutput().isBufferingWrites
+  dualTest "growsBuffersOnWrite":
+    check memoryOutput().growsBuffersOnWrite

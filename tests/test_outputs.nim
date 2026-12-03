@@ -274,17 +274,17 @@ suite "output stream":
 
     checkOutputsMatch()
 
-  test "isBufferingWrites":
+  test "growsBuffersOnWrite":
     check:
-      memStream.isBufferingWrites
-      not fileStream.isBufferingWrites
-      not unbufferedFileStream.isBufferingWrites
-      not streamWritingToExistingBuffer.isBufferingWrites
+      memStream.growsBuffersOnWrite
+      not fileStream.growsBuffersOnWrite
+      not unbufferedFileStream.growsBuffersOnWrite
+      not streamWritingToExistingBuffer.growsBuffersOnWrite
 
     var cursor = fileStream.delayFixedSizeWrite(1)
-    check fileStream.isBufferingWrites
+    check fileStream.growsBuffersOnWrite
     cursor.finalWrite [byte 0]
-    check not fileStream.isBufferingWrites
+    check not fileStream.growsBuffersOnWrite
 
 proc writeBlock(data: openArray[byte], output: var openArray[byte]): int =
   doAssert data.len <= output.len

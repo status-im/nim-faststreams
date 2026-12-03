@@ -125,7 +125,7 @@ proc writeHex*(s: OutputStream, bytes: openArray[byte]) =
           .toHex(bytes.toOpenArray(i, i + n - 1))
         s.span.advance(2 * n)
         i += n
-      elif s.isBufferingWrites:
+      elif s.growsBuffersOnWrite:
         # Make room for the rest on one page, like `write`
         s.ensureRunway(2 * (bytes.len - i))
       else:
