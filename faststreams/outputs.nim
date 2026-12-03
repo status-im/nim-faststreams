@@ -228,7 +228,10 @@ when fsAsyncSupport:
 func isBufferingWrites*(s: OutputStream): bool =
   ## Whether writes past the current span are kept in memory rather than
   ## flushed: memory outputs, and streams with pending delayed writes
-  s.buffers != nil and (s.vtable == nil or s.extCursorsCount > 0)
+  when nimvm:
+    true # Compile-time streams are memory outputs
+  else:
+    s.buffers != nil and (s.vtable == nil or s.extCursorsCount > 0)
 
 template implementWrites*(buffersParam: PageBuffers,
                           srcParam: pointer,

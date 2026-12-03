@@ -31,7 +31,9 @@ template bytes(b: seq[byte]): seq[byte] =
 template bytes[N, T](b: array[N, T]): seq[byte] =
   @b
 
-const line = "123456789123456789123456789123456789\n\n\n\n\n"
+const
+  line = "123456789123456789123456789123456789\n\n\n\n\n"
+  hexBytes = toSeq(0 ..< 3000).mapIt(byte(it mod 251))
 
 proc randomBytes(n: int): seq[byte] =
   result.newSeq n
@@ -176,8 +178,13 @@ suite "output stream":
       outputText i
       outputText " bottles on the wall"
       outputText '\n'
-    outputHex toSeq(0 ..< 3000).mapIt(byte(it mod 251))
+    outputHex hexBytes
+    output 'x'
+    outputHex hexBytes
 
+    check:
+      smallPageSizeStream.getOutput == nimSeq
+      largePageSizeStream.getOutput == nimSeq
     checkOutputsMatch()
 
   test "cstrings":
@@ -220,6 +227,7 @@ suite "output stream":
       output repeat(byte(i), count)
       bytesWritten += count
       check memStream.pos - cursorStart == bytesWritten
+    outputHex hexBytes
 
     memCursor.finalWrite delayedWriteContent
     fileCursor.finalWrite delayedWriteContent
