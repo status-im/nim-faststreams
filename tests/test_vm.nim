@@ -144,3 +144,6 @@ suite "Outputs":
     s.write("cd")
     check s.pos == 4
     check s.getOutput(string) == "abcd"
+
+  dualTest "growsBuffersOnWrite":
+    check memoryOutput().growsBuffersOnWrite

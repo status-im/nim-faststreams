@@ -1,14 +1,14 @@
 mode = ScriptMode.Verbose
 
 packageName   = "faststreams"
-version       = "0.6.0"
+version       = "0.6.1"
 author        = "Status Research & Development GmbH"
 description   = "Nearly zero-overhead input/output streams for Nim"
 license       = "Apache License 2.0"
 skipDirs      = @["tests"]
 
 requires "nim >= 2.0.14",
-         "stew >= 0.6.0",
+         "stew >= 0.6.5",
          "unittest2 >= 0.3.0"
 
 let nimc = getEnv("NIMC", "nim") # Which nim compiler to use
